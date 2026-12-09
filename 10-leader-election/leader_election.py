@@ -63,7 +63,13 @@ class Cluster:
     # ---- the network ----
 
     def partition(self, *groups: set[int]) -> None:
-        for number, group in enumerate(groups):
+        """Describe the whole network, replacing any earlier partition: each listed group can only
+        talk inside itself, and every node not listed shares one "everyone else" group."""
+        listed = [node_id for group in groups for node_id in group]
+        if len(listed) != len(set(listed)) or not set(listed) <= set(self._group):
+            raise ValueError(f"list each known node at most once, got {groups}")
+        self.heal()  # group 0 is "everyone else"; the listed groups get 1, 2, 3...
+        for number, group in enumerate(groups, start=1):
             for node_id in group:
                 self._group[node_id] = number
 

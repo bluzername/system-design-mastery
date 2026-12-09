@@ -75,6 +75,33 @@ class ElectionTest(unittest.TestCase):
         self.assertEqual(len(nodes.leaders()), 1)
         self.assertIs(nodes.nodes[old].role, Role.FOLLOWER)
 
+    def test_isolating_the_leader_lets_the_others_elect_a_new_one(self) -> None:
+        nodes = cluster()
+        nodes.run_until_leader(2000)
+        (old, old_term), = nodes.leaders()
+        nodes.partition({old})  # the leader alone; everyone else shares one group
+        for _ in range(300):
+            nodes.tick()
+        new = [(i, term) for i, term in nodes.leaders() if i != old]
+        self.assertEqual(len(new), 1)
+        self.assertGreater(new[0][1], old_term)
+
+    def test_a_new_partition_replaces_the_old_one(self) -> None:
+        nodes = cluster()
+        nodes.partition({0, 1}, {2, 3, 4})
+        nodes.partition({0}, {1})  # 2, 3 and 4 are now "everyone else", apart from 1
+        node = nodes.nodes
+        self.assertFalse(nodes._reachable(node[0], node[1]))
+        self.assertFalse(nodes._reachable(node[1], node[2]))
+        self.assertTrue(nodes._reachable(node[2], node[4]))
+
+    def test_partition_rejects_a_repeated_or_unknown_node(self) -> None:
+        nodes = cluster()
+        for groups in (({0}, {0, 1}), ({7},)):
+            with self.subTest(groups=groups):
+                with self.assertRaises(ValueError):
+                    nodes.partition(*groups)
+
     def test_a_candidate_that_meets_a_higher_term_steps_down(self) -> None:
         # Raft, Figure 2: any message with a higher term turns the receiver into a follower of
         # that term. Before this rule the candidate kept campaigning on its stale term.
