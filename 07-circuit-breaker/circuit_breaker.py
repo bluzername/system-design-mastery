@@ -40,9 +40,10 @@ class CircuitOpenError(RuntimeError):
     """Raised instead of calling the dependency while the breaker is open."""
 
 
-@dataclass(frozen=True)
+@dataclass(eq=False)  # each permit is its own object: two permits are never "equal"
 class Permit:
     generation: int  # which "era" of the breaker allowed this call
+    released: bool = False  # single use: one call is one result, however often it's reported
 
 
 class CircuitBreaker:
@@ -100,7 +101,13 @@ class CircuitBreaker:
         return Permit(self._generation)
 
     def release(self, permit: Permit, failed: bool) -> None:
-        """Report how a permitted call went."""
+        """Report how a permitted call went. Each permit may be released once."""
+        # A second release is a caller bug (say, a `finally` plus an explicit release). Counting
+        # it would let one trial call close the breaker; ignoring it would hide the bug. Raise,
+        # like threading.BoundedSemaphore does when it's released too many times.
+        if permit.released:
+            raise ValueError("this permit was already released")
+        permit.released = True
         if permit.generation != self._generation:
             return  # a slow call from before the last state change: ignore it
         if self._state is State.HALF_OPEN:

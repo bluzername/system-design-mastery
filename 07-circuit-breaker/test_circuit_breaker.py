@@ -116,6 +116,23 @@ class CircuitBreakerTest(unittest.TestCase):
         self.breaker.release(slow, failed=True)  # it finally fails, but it's old news
         self.assertIs(self.breaker.state, State.HALF_OPEN)
 
+    def test_releasing_a_trial_permit_twice_counts_it_once(self) -> None:
+        self.trip()
+        self.clock.now = 10
+        permit = self.breaker.acquire()  # one trial call of the two required
+        self.breaker.release(permit, failed=False)
+        with self.assertRaises(ValueError):
+            self.breaker.release(permit, failed=False)
+        self.assertIs(self.breaker.state, State.HALF_OPEN)  # one success is not two
+
+    def test_releasing_a_closed_permit_twice_counts_it_once(self) -> None:
+        permit = self.breaker.acquire()
+        self.breaker.release(permit, failed=True)
+        with self.assertRaises(ValueError):
+            self.breaker.release(permit, failed=True)
+        self.fail(2)  # 3 failures in all: still below minimum_calls=4
+        self.assertIs(self.breaker.state, State.CLOSED)
+
     def test_transitions_are_recorded_with_reasons(self) -> None:
         self.trip()
         at, old, new, reason = self.breaker.transitions[0]

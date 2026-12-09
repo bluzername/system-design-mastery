@@ -24,10 +24,11 @@ The limit on trial calls matters. If half-open let everything through, a recover
 
 All in [circuit_breaker.py](circuit_breaker.py):
 
-- The API is split into [`acquire`](circuit_breaker.py#L90-L100) (may I call?) and [`release`](circuit_breaker.py#L102-L118) (here's how it went), with [`call`](circuit_breaker.py#L120-L129) as a convenience wrapper. The split exists because real calls overlap: a call can start while the breaker is CLOSED and finish after it has opened.
-- Every state change bumps a **generation** number, and each permit remembers the generation that issued it. [Lines 104-105](circuit_breaker.py#L104-L105) ignore results from an older generation. Without this, a slow timeout from before the trip could arrive during HALF-OPEN and slam the breaker shut again for no reason.
-- [`state`](circuit_breaker.py#L71-L76) moves OPEN to HALF-OPEN *lazily*, when someone asks, instead of with a timer thread.
-- [`_move_to`](circuit_breaker.py#L78-L88) records every transition with a reason. In production those records are your alerts and dashboards.
+- The API is split into [`acquire`](circuit_breaker.py#L91-L101) (may I call?) and [`release`](circuit_breaker.py#L103-L125) (here's how it went), with [`call`](circuit_breaker.py#L127-L136) as a convenience wrapper. The split exists because real calls overlap: a call can start while the breaker is CLOSED and finish after it has opened.
+- Every state change bumps a **generation** number, and each permit remembers the generation that issued it. [Lines 111-112](circuit_breaker.py#L111-L112) ignore results from an older generation. Without this, a slow timeout from before the trip could arrive during HALF-OPEN and slam the breaker shut again for no reason.
+- A permit is single use ([lines 105-110](circuit_breaker.py#L105-L110)). Releasing it twice raises `ValueError` instead of counting one call twice, which would let a single trial call close the breaker. It's an easy caller bug: a `finally` that releases, plus an explicit release before it.
+- [`state`](circuit_breaker.py#L72-L77) moves OPEN to HALF-OPEN *lazily*, when someone asks, instead of with a timer thread.
+- [`_move_to`](circuit_breaker.py#L79-L89) records every transition with a reason. In production those records are your alerts and dashboards.
 
 ## Run it
 
