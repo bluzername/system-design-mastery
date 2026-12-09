@@ -59,10 +59,12 @@ class HashRing:
         return sorted(self._weights)
 
     def add_node(self, node: str, weight: int = 1) -> None:
+        # Check everything before changing anything: a failed call must leave the ring as it was.
+        # A half-added node (listed in _weights, with no points) would make nodes_for walk forever.
         if node in self._weights:
             raise ValueError(f"node {node!r} is already on the ring")
-        if weight < 1:
-            raise ValueError(f"weight must be >= 1, got {weight}")
+        if not isinstance(weight, int) or isinstance(weight, bool) or weight < 1:
+            raise ValueError(f"weight must be a whole number >= 1, got {weight!r}")
         self._weights[node] = weight
         for i in range(self.vnodes_per_node * weight):
             # Each virtual node is just a different label hashed to a different spot.
@@ -102,10 +104,12 @@ class HashRing:
         if count > len(self._weights):
             raise ValueError(f"asked for {count} nodes but the ring has {len(self._weights)}")
         chosen: list[str] = []
-        index = self._first_index(key)
-        while len(chosen) < count:
-            owner = self._owners[index]
+        start = self._first_index(key)
+        # At most one lap: every point is visited once, so a broken invariant raises, not hangs.
+        for step in range(len(self._positions)):
+            owner = self._owners[(start + step) % len(self._positions)]
             if owner not in chosen:
                 chosen.append(owner)
-            index = (index + 1) % len(self._positions)
-        return chosen
+                if len(chosen) == count:
+                    return chosen
+        raise RuntimeError(f"only {len(chosen)} of {count} nodes own points on the ring")

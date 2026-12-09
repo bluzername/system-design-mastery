@@ -100,6 +100,25 @@ class HashRingTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ring.add_node("c", weight=0)
 
+    def test_a_failed_add_leaves_the_ring_unchanged(self) -> None:
+        ring = ring_with(["a"], vnodes=10)
+        owners_before = [ring.node_for(key) for key in KEYS[:200]]
+        for bad_weight in (1.5, True, "2"):
+            with self.subTest(weight=bad_weight):
+                with self.assertRaises(ValueError):
+                    ring.add_node("b", bad_weight)
+                self.assertEqual(ring.nodes, ["a"])
+                self.assertEqual([ring.node_for(key) for key in KEYS[:200]], owners_before)
+        ring.add_node("b")  # the name is still free
+        self.assertEqual(set(ring.nodes_for("k", 2)), {"a", "b"})
+
+    def test_nodes_for_raises_instead_of_hanging_on_a_broken_ring(self) -> None:
+        # Bypass add_node to fake the old bug's state: a node listed with no points.
+        ring = ring_with(["a"], vnodes=10)
+        ring._weights["ghost"] = 1
+        with self.assertRaises(RuntimeError):
+            ring.nodes_for("k", 2)
+
 
 if __name__ == "__main__":
     unittest.main()
