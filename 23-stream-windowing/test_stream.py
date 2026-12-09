@@ -24,6 +24,15 @@ class Windows(unittest.TestCase):
         results = feed(counter, at(0), at(59.9), at(60), at(125))
         self.assertEqual([(r.window_start, r.total) for r in results], [(0, 2), (60, 1)])
 
+    def test_fractional_window_edges_are_exact(self) -> None:
+        # With float `%`, the event at 0.30 landed in the window starting at 0.2.
+        counter = WindowedCount(0.1)
+        results = feed(counter, at(0.30), at(0.31), at(0.35), at(0.39)) + counter.flush(1.0)
+        self.assertEqual([(r.window_start, r.total) for r in results], [(0.3, 4)])
+        counter = WindowedCount(0.5)
+        results = feed(counter, at(1.0), at(1.49), at(1.5)) + counter.flush(9.0)
+        self.assertEqual([(r.window_start, r.total) for r in results], [(1.0, 2), (1.5, 1)])
+
     def test_rejects_bad_configuration(self) -> None:
         for bad in ({"size": 0}, {"size": 60, "max_delay": -1},
                     {"size": 60, "allowed_lateness": -1}):

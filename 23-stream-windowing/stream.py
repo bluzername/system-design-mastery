@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from fractions import Fraction
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,10 @@ class WindowedCount:
         if max_delay < 0 or allowed_lateness < 0:
             raise ValueError("max_delay and allowed_lateness can't be negative")
         self.size = size
+        # Float `%` is exact for a whole-number size, and fast. A fractional size needs exact
+        # arithmetic on the written decimals: in floats 0.3 % 0.1 is 0.0999..., which put an
+        # event at 0.3 in the window starting at 0.2.
+        self._exact_size = None if float(size).is_integer() else Fraction(str(size))
         self.max_delay = max_delay
         self.allowed_lateness = allowed_lateness
         self.use_event_time = use_event_time
@@ -62,7 +67,11 @@ class WindowedCount:
     def process(self, event: Event) -> list[Result]:
         now = event.arrival_time
         time = event.event_time if self.use_event_time else now
-        start = time - time % self.size
+        if self._exact_size is None:
+            start = time - time % self.size
+        else:
+            exact = math.floor(Fraction(str(time)) / self._exact_size) * self._exact_size
+            start = float(exact)
         results = []
         if start + self.size + self.allowed_lateness <= self.watermark:
             # Too late: we promised this window was finished and threw its state away.
