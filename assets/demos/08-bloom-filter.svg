@@ -17,14 +17,14 @@
 <text class="l a8" x="24" y="220" fill="#ECE8E1"></text>
 <text class="l a9" x="24" y="238" fill="#ECE8E1">[2/3] Add 20,000 keys to a 1% filter, then ask about 20,000 keys never added</text>
 <text class="l a10" x="24" y="256" fill="#ECE8E1">      false negatives (added keys reported missing): 0</text>
-<text class="l a11" x="24" y="274" fill="#ECE8E1">      false positives: measured 0.92%, predicted 1.00%</text>
-<text class="l a12" x="24" y="292" fill="#ECE8E1">      disk reads for the 20,000 missing keys: 185 instead of 20,000</text>
+<text class="l a11" x="24" y="274" fill="#ECE8E1">      false positives: measured 0.97%, predicted 1.00%</text>
+<text class="l a12" x="24" y="292" fill="#ECE8E1">      disk reads for the 20,000 missing keys: 193 instead of 20,000</text>
 <text class="l a13" x="24" y="310" fill="#ECE8E1"></text>
 <text class="l a14" x="24" y="328" fill="#ECE8E1">[3/3] Keep adding past the capacity it was sized for</text>
 <text class="l a15" x="24" y="346" fill="#ECE8E1">      keys added     measured error</text>
-<text class="l a16" x="24" y="364" fill="#ECE8E1">      20,000                  1.07%</text>
-<text class="l a17" x="24" y="382" fill="#ECE8E1">      40,000                 15.78%</text>
-<text class="l a18" x="24" y="400" fill="#ECE8E1">      100,000                83.14%</text>
+<text class="l a16" x="24" y="364" fill="#ECE8E1">      20,000                  1.00%</text>
+<text class="l a17" x="24" y="382" fill="#ECE8E1">      40,000                 15.67%</text>
+<text class="l a18" x="24" y="400" fill="#ECE8E1">      100,000                83.17%</text>
 <text class="l a19" x="24" y="418" fill="#ECE8E1"></text>
 <text class="l a20" x="24" y="436" fill="#FFB224">RESULT: 23.4 KB answered &#x27;definitely not here&#x27; for 99% of missing keys,</text>
 <text class="l a21" x="24" y="454" fill="#FFB224">        with zero false negatives.</text>

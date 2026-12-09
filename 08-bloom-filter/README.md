@@ -25,10 +25,10 @@ A **Bloom filter** is an array of *m* bits, all starting at 0, plus *k* hash fun
 
 All in [bloom_filter.py](bloom_filter.py):
 
-- [`optimal_size`](bloom_filter.py#L23-L36): the two formulas above.
-- [`_positions`](bloom_filter.py#L51-L58): computing 7 separate hashes would be slow, so it takes one 128-bit BLAKE2 hash, splits it into two halves *h1* and *h2*, and uses *h1 + i·h2* for *i* = 0..k−1. This **double hashing** behaves like *k* independent hashes for a Bloom filter at the cost of one. *h2* is forced odd so the steps can't get stuck on a single position.
-- [`add`](bloom_filter.py#L60-L63) and [`__contains__`](bloom_filter.py#L65-L70): set bits, then check that *all* of them are set. The bits are packed 8 to a byte in a `bytearray`, which is where the memory saving comes from.
-- [`predicted_false_positive_rate`](bloom_filter.py#L72-L75): (1 − e^(−kn/m))^k, compared against the measured rate in the demo.
+- [`optimal_size`](bloom_filter.py#L23-L34): the two formulas above.
+- [`_positions`](bloom_filter.py#L51-L63): computing 7 separate hashes would be slow, so it takes one 128-bit BLAKE2 hash, splits it into two halves *h1* and *h2*, and uses *h1 + i·h2* for *i* = 0..k−1. This **double hashing** behaves like *k* independent hashes for a Bloom filter at the cost of one. The step is nudged until it shares no factor with *m*, so an item's *k* positions are always *k* different bits (when *k* is at most *m*). An odd step alone isn't enough: with *m* = 9, a step of 3 visits only 3 bits.
+- [`add`](bloom_filter.py#L65-L68) and [`__contains__`](bloom_filter.py#L70-L75): set bits, then check that *all* of them are set. The bits are packed 8 to a byte in a `bytearray`, which is where the memory saving comes from.
+- [`predicted_false_positive_rate`](bloom_filter.py#L77-L80): (1 − e^(−kn/m))^k, compared against the measured rate in the demo.
 
 ## Run it
 
@@ -56,14 +56,14 @@ SIMULATION: 20,000 generated keys; disk reads are counted, not performed
 
 [2/3] Add 20,000 keys to a 1% filter, then ask about 20,000 keys never added
       false negatives (added keys reported missing): 0
-      false positives: measured 0.92%, predicted 1.00%
-      disk reads for the 20,000 missing keys: 185 instead of 20,000
+      false positives: measured 0.97%, predicted 1.00%
+      disk reads for the 20,000 missing keys: 193 instead of 20,000
 
 [3/3] Keep adding past the capacity it was sized for
       keys added     measured error
-      20,000                  1.07%
-      40,000                 15.78%
-      100,000                83.14%
+      20,000                  1.00%
+      40,000                 15.67%
+      100,000                83.17%
 
 RESULT: 23.4 KB answered 'definitely not here' for 99% of missing keys,
         with zero false negatives.
@@ -74,7 +74,7 @@ RESULT: 23.4 KB answered 'definitely not here' for 99% of missing keys,
 What to take from it:
 
 - **Size:** a 1% filter for 20,000 keys is 23.4 KB. Just the raw characters of those keys are 184 KB, nearly 8 times more, and a real hash set adds per-entry overhead on top of that. The filter doesn't store keys at all, only bits.
-- **Accuracy:** the measured false-positive rate (0.92%) matches the formula (1.00%) closely, and there were zero false negatives. Of 20,000 lookups for missing keys, only 185 would have touched disk.
+- **Accuracy:** the measured false-positive rate (0.97%) matches the formula (1.00%) closely, and there were zero false negatives. Of 20,000 lookups for missing keys, only 193 would have touched disk.
 - **The failure mode:** the filter doesn't know it's full. Add 5x the keys it was sized for and it says "probably" to most keys it never saw, without any error or warning. It just quietly stops saving you work.
 
 ## Predict, then run
@@ -90,7 +90,7 @@ Change one line in [demo.py](demo.py), write down what you expect, then run it. 
    disk reads for the 20,000 missing keys: 18 instead of 20,000
    RESULT: 35.1 KB answered 'definitely not here' for 100% of missing keys,
    ```
-   The filter grows from 23.4 KB to 35.1 KB, just 1.5 times bigger, and the wasted disk reads fall from 185 to 18. That's the Bloom filter's best trait: every extra 4.8 bits per key divides the error rate by ten (the table in part 1 shows it). Accuracy is cheap, so pick a small target rate; running out of room (part 3) is what really costs you.
+   The filter grows from 23.4 KB to 35.1 KB, just 1.5 times bigger, and the wasted disk reads fall from 193 to 18. That's the Bloom filter's best trait: every extra 4.8 bits per key divides the error rate by ten (the table in part 1 shows it). Accuracy is cheap, so pick a small target rate; running out of room (part 3) is what really costs you.
    </details>
 
 ## Trade-offs

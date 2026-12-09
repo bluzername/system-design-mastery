@@ -62,6 +62,17 @@ class BloomFilterTest(unittest.TestCase):
     def test_size_is_bits_rounded_up_to_bytes(self) -> None:
         self.assertEqual(BloomFilter(9, 1).size_bytes, 2)
 
+    def test_every_item_gets_k_distinct_bits(self) -> None:
+        # Odd and even sizes, including optimal_size's odd 68 and 9,586, and sizes smaller than k
+        # (then every bit is used once). Collapsed positions make false positives likelier.
+        sizes = [(9, 4), (68, 7), (64, 7), (9586, 7), (3, 5), (1, 3)]
+        for bits, hash_count in sizes:
+            bloom = BloomFilter(bits, hash_count)
+            with self.subTest(bits=bits, hash_count=hash_count):
+                for n in range(3000):
+                    positions = bloom._positions(f"x{n}")
+                    self.assertEqual(len(set(positions)), min(hash_count, bits), positions)
+
 
 if __name__ == "__main__":
     unittest.main()

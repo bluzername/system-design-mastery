@@ -54,8 +54,13 @@ class BloomFilter:
         # trick behaves like k hashes for a Bloom filter, at the cost of one.
         digest = hashlib.blake2b(item.encode("utf-8"), digest_size=16).digest()
         h1 = int.from_bytes(digest[:8], "big")
-        h2 = int.from_bytes(digest[8:], "big") | 1  # odd: a step of 0 is impossible if bits is even
-        return [(h1 + i * h2) % self.bits for i in range(self.hash_count)]
+        step = int.from_bytes(digest[8:], "big") % self.bits
+        # The step must share no factor with m. Then i*step % m differs for every i < m, so an
+        # item gets min(k, m) distinct bits. A step of 0, or of 3 when m is 9, would revisit the
+        # same few bits. The loop ends: two consecutive integers never share a factor.
+        while math.gcd(step, self.bits) != 1:
+            step += 1
+        return [(h1 + i * step) % self.bits for i in range(self.hash_count)]
 
     def add(self, item: str) -> None:
         for position in self._positions(item):
