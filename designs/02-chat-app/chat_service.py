@@ -18,6 +18,7 @@ Terms used below:
 
 from __future__ import annotations
 
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -86,8 +87,9 @@ class ChatService:
             raise KeyError(f"no connection server {via!r}")
         if not self.dedupe_retries:
             return self._append(sender, conversation, text, via)
-        # The key includes the sender: two phones may well pick the same ID.
-        key = f"{conversation}/{sender}/{client_message_id}"
+        # The key includes the sender: two phones may well pick the same ID. json.dumps
+        # quotes each part, so names containing "/" can't run together into one key.
+        key = json.dumps([conversation, sender, client_message_id])
         return self._retries.handle(key, {"text": text},
                                     lambda: self._append(sender, conversation, text, via))
 

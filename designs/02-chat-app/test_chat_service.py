@@ -90,6 +90,17 @@ class RetryTest(unittest.TestCase):
         service.send("ben", "team", "hi", "id-1", "chat-1")
         self.assertEqual(len(service.history("ana", "team")), 2)
 
+    def test_a_slash_in_a_name_cannot_make_two_sends_share_a_key(self) -> None:
+        # Joined with "/", both sends below would be "a/b/c/m1", and the second would be lost.
+        service, _ = make_service()
+        service.create("a/b", ["c", "x"])
+        service.create("a", ["b/c", "x"])
+        service.send("c", "a/b", "hello", "m1", "chat-1")
+        message = service.send("b/c", "a", "hello", "m1", "chat-1")
+        self.assertEqual((message.conversation, message.sender), ("a", "b/c"))
+        self.assertEqual(len(service.history("x", "a")), 1)
+        self.assertEqual(len(service.history("x", "a/b")), 1)
+
     def test_the_same_id_with_different_text_is_refused(self) -> None:
         service, _ = make_service()
         service.send("ana", "team", "hi", "id-1", "chat-1")
