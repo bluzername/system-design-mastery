@@ -51,7 +51,8 @@ class CheckFolderTest(unittest.TestCase):
 
     def test_empty_and_blank_answers_are_reported_without_running_demo(self) -> None:
         for body in ("", " \t\n  \n"):
-            with self.subTest(body=body), patch.object(check_predictions, "run_changed_demo") as run:
+            demo = patch.object(check_predictions, "run_changed_demo")
+            with self.subTest(body=body), demo as run:
                 count, problems = self.check(f"<!-- predict: OLD => NEW -->\n```text\n{body}```\n")
                 self.assertEqual(count, 1)
                 self.assertEqual(len(problems), 1)

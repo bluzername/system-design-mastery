@@ -49,3 +49,5 @@ jobs:
         run: python scripts/make_terminal_svg.py --check
       - name: '"Predict, then run" answers match a real run'
         run: python scripts/check_predictions.py
+      - name: Python lines are 100 characters or less
+        run: python scripts/check_line_length.py
