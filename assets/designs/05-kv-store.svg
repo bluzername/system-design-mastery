@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" width="900" height="470" role="img" aria-label="The key-value store and how it is checked. Clients send get, set and append requests. A hash ring (chapter 03) sends each key to one of three shards. Each shard is a Raft group (chapter 18) of a leader and two followers that agree on one log, and every replica applies that log through a dedupe store (chapter 13), so a retried request changes the data once. A seeded chaos runner crashes nodes and cuts them off from each other. Every request is recorded with when it was invoked and when it was answered, and the linearizability checker asks whether one order of all the requests explains every answer a plain dict would give. The correct store passes 50 of 50 runs; reads from a leader's own copy fail 29, and skipping dedupe fails 7.">
+<defs><marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FFB224"/></marker>
+<marker id="mm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8B919B"/></marker>
+<marker id="cm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#FF5A4E"/></marker></defs>
+<rect width="900" height="470" rx="12" fill="#0B0D10" stroke="#262B33" stroke-width="1.5"/>
+<g font-family="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<text x="40" y="44" font-size="20" font-weight="700" fill="#ECE8E1">Design a key-value store, then check every answer it gave</text>
+
+<rect x="40" y="82" width="140" height="56" rx="8" fill="#12151A" stroke="#ECE8E1" stroke-width="2"/>
+<text x="110" y="107" font-size="15" fill="#ECE8E1" text-anchor="middle">clients</text>
+<text x="110" y="126" font-size="14" fill="#8B919B" text-anchor="middle">get, set, append</text>
+<line x1="182" y1="110" x2="236" y2="110" stroke="#FFB224" stroke-width="2.2" marker-end="url(#am)"/>
+
+<rect x="238" y="82" width="162" height="56" rx="8" fill="#12151A" stroke="#ECE8E1" stroke-width="2"/>
+<text x="319" y="107" font-size="15" fill="#ECE8E1" text-anchor="middle">hash ring, ch 03</text>
+<text x="319" y="126" font-size="14" fill="#8B919B" text-anchor="middle">key to shard</text>
+<line x1="402" y1="104" x2="466" y2="92" stroke="#FFB224" stroke-width="2.2" marker-end="url(#am)"/>
+<line x1="402" y1="112" x2="466" y2="158" stroke="#FFB224" stroke-width="2.2" marker-end="url(#am)"/>
+<line x1="402" y1="120" x2="466" y2="224" stroke="#FFB224" stroke-width="2.2" marker-end="url(#am)"/>
+
+<rect x="468" y="66" width="392" height="52" rx="8" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/>
+<text x="486" y="97" font-size="15" fill="#ECE8E1">shard-0: one Raft log, ch 18</text>
+<circle cx="770" cy="92" r="10" fill="#3DD6B5"/><circle cx="800" cy="92" r="10" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/><circle cx="830" cy="92" r="10" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/>
+<rect x="468" y="132" width="392" height="52" rx="8" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/>
+<text x="486" y="163" font-size="15" fill="#ECE8E1">shard-1: one Raft log, ch 18</text>
+<circle cx="770" cy="158" r="10" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/><circle cx="800" cy="158" r="10" fill="#3DD6B5"/><circle cx="830" cy="158" r="10" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/>
+<rect x="468" y="198" width="392" height="52" rx="8" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/>
+<text x="486" y="229" font-size="15" fill="#ECE8E1">shard-2: one Raft log, ch 18</text>
+<circle cx="770" cy="224" r="10" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/><circle cx="800" cy="224" r="10" fill="#12151A" stroke="#3DD6B5" stroke-width="2"/><circle cx="830" cy="224" r="10" fill="#3DD6B5"/>
+<text x="486" y="284" font-size="14" fill="#8B919B">filled: leader. Every replica applies the log through</text>
+<text x="486" y="302" font-size="14" fill="#8B919B">dedupe, ch 13, so a retried request changes data once.</text>
+
+<rect x="200" y="186" width="200" height="56" rx="8" fill="#12151A" stroke="#FF5A4E" stroke-width="2"/>
+<text x="300" y="211" font-size="15" fill="#ECE8E1" text-anchor="middle">chaos.py, seeded</text>
+<text x="300" y="230" font-size="14" fill="#FF5A4E" text-anchor="middle">crash, partition, heal</text>
+<rect x="454" y="56" width="420" height="206" rx="10" fill="none" stroke="#FF5A4E" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line x1="402" y1="214" x2="452" y2="214" stroke="#FF5A4E" stroke-width="2.2" marker-end="url(#cm)"/>
+
+<line x1="110" y1="140" x2="110" y2="324" stroke="#8B919B" stroke-width="2" marker-end="url(#mm)"/>
+<text x="120" y="290" font-size="14" fill="#8B919B">record</text>
+<rect x="40" y="326" width="360" height="56" rx="8" fill="#12151A" stroke="#ECE8E1" stroke-width="2"/>
+<text x="220" y="351" font-size="15" fill="#ECE8E1" text-anchor="middle">history: every request and its answer</text>
+<text x="220" y="370" font-size="14" fill="#8B919B" text-anchor="middle">invoked when, answered when (or never)</text>
+<line x1="402" y1="354" x2="466" y2="354" stroke="#FFB224" stroke-width="2.2" marker-end="url(#am)"/>
+
+<rect x="468" y="326" width="392" height="56" rx="8" fill="#12151A" stroke="#ECE8E1" stroke-width="2"/>
+<text x="664" y="351" font-size="15" fill="#ECE8E1" text-anchor="middle">checker: is there ONE order of them all</text>
+<text x="664" y="370" font-size="14" fill="#8B919B" text-anchor="middle">that a plain dict agrees with?</text>
+
+<text x="40" y="420" font-size="15" fill="#3DD6B5">Correct store: 50 of 50 runs pass.</text>
+<text x="40" y="446" font-size="15" fill="#FF5A4E">Reads from a leader's own copy: 29 runs fail. No dedupe: 7 fail. Each with a 3-operation proof.</text>
+</g>
+</svg>

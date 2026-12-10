@@ -53,7 +53,7 @@ Then review your [flashcards](#flashcards) for the day: about 10 minutes.
 - [ ] **Day 25: [17 Merkle Trees](17-merkle-trees/).** How a few hash comparisons find the differences between two large datasets, and the shortcut that lets a forgery match.
 - [ ] **Day 26: [18 Raft Consensus](18-raft-consensus/).** Log replication, and the voting rule that keeps a committed write from being lost. (It builds on chapter 10.)
 - [ ] **Day 27: [24 Distributed Tracing](24-distributed-tracing/).** Spans, the critical path, `traceparent`, and head sampling against tail sampling.
-- [ ] **Day 28: two mock interviews,** [Design a payment system](interviews/05-payment-system.md) and [Design a key-value store](interviews/04-key-value-store.md). Afterwards, run [Design 03: payment system](designs/03-payment-system/) to watch the payment answer's idempotency keys, ledger and reconciliation hold up under lost replies and crashes.
+- [ ] **Day 28: two mock interviews,** [Design a payment system](interviews/05-payment-system.md) and [Design a key-value store](interviews/04-key-value-store.md). Afterwards, run [Design 03: payment system](designs/03-payment-system/) to watch the payment answer's idempotency keys, ledger and reconciliation hold up under lost replies and crashes, and [Design 05: key-value store](designs/05-kv-store/) to watch a Raft-backed store survive chaos while a checker verifies every answer it gave.
 
 ## After the 4 weeks
 
