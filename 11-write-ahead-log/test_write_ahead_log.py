@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import random
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -137,6 +140,18 @@ class StoreTest(unittest.TestCase):
         self.assertGreater(log_size_at_sync[0], 0)  # the log still held the write when synced
         self.assertEqual(self.wal.stat().st_size, 0)
 
+    def test_a_crash_at_the_snapshot_swap_loses_nothing(self) -> None:
+        # The swap must come before the log is emptied. Emptying it first, then crashing at
+        # the swap, leaves the OLD snapshot and an empty log: "b" would be gone.
+        store = KeyValueStore(self.dir, sync=False)
+        store.set("a", "1")
+        store.checkpoint()
+        store.set("b", "2")
+        with mock.patch.object(write_ahead_log.os, "replace", side_effect=OSError("crash")):
+            with self.assertRaises(OSError):
+                store.checkpoint()
+        self.assertEqual(self.reopen(store).data, {"a": "1", "b": "2"})
+
     def test_fsync_directory_runs_on_a_real_folder(self) -> None:
         write_ahead_log.fsync_directory(self.dir)  # must not raise on Linux, macOS or Windows
 
@@ -156,6 +171,78 @@ class StoreTest(unittest.TestCase):
         store = KeyValueStore(self.dir, sync=False)
         self.assertEqual((store.data, store.replayed), ({}, 0))
         store.close()
+
+
+# ---- a real crash: kill a writer process at a random moment, then recover ----
+
+HERE = Path(__file__).resolve().parent
+# The writer announces each operation before doing it ("do set k3 17") and acknowledges it
+# after the store returns ("ok"), so the test knows exactly what it did, and how far it got.
+WRITER = """
+import random, sys
+from pathlib import Path
+from write_ahead_log import KeyValueStore
+store = KeyValueStore(Path(sys.argv[1]), sync=False)
+rng = random.Random(int(sys.argv[2]))
+for i in range(10**9):
+    key = f"k{rng.randrange(50)}"
+    op = "delete" if rng.random() < 0.1 else "set"
+    print("do", op, key, i, flush=True)
+    store.set(key, str(i)) if op == "set" else store.delete(key)
+    if i % 5 == 4:
+        store.checkpoint()  # often, so some kills land in the middle of one
+    print("ok", flush=True)
+"""
+
+
+def replay(operations: list[list[str]]) -> dict[str, str]:
+    """The state the store must hold after these announced operations."""
+    data: dict[str, str] = {}
+    for op, key, value in operations:
+        if op == "set":
+            data[key] = value
+        else:
+            data.pop(key, None)
+    return data
+
+
+class RealCrashTest(unittest.TestCase):
+    """A separate process is killed (SIGKILL on Linux and macOS, TerminateProcess on Windows)
+    wherever it happens to be: mid-append, mid-checkpoint, between the two. This tests a process
+    crash, not a power cut: the OS still holds every byte the process handed it, so fsync plays
+    no part here, and the writer skips it to run faster."""
+
+    def kill_writer(self, folder: str, seed: int, after: int) -> tuple[list[list[str]], int]:
+        """Kill a writer once `after` writes are acknowledged: (operations announced, acks)."""
+        child = subprocess.Popen([sys.executable, "-c", WRITER, folder, str(seed)], cwd=HERE,
+                                 stdout=subprocess.PIPE, text=True)
+        assert child.stdout is not None
+        lines = []
+        for line in child.stdout:
+            lines.append(line)
+            if line == "ok\n" and lines.count("ok\n") == after:
+                break
+        child.kill()
+        lines += child.stdout.read().splitlines(keepends=True)  # printed before the kill
+        child.stdout.close()
+        child.wait()
+        complete = [line.split() for line in lines if line.endswith("\n")]  # not a cut-off one
+        announced = [words[1:] for words in complete if words[0] == "do"]
+        acked = sum(words == ["ok"] for words in complete)
+        self.assertGreaterEqual(acked, after, "the writer stopped before it was killed")
+        return announced, acked
+
+    def test_killing_the_writer_never_loses_an_acknowledged_write(self) -> None:
+        rng = random.Random(11)
+        for attempt in range(12):
+            with self.subTest(attempt=attempt), tempfile.TemporaryDirectory() as folder:
+                announced, acked = self.kill_writer(folder, attempt, rng.randint(1, 150))
+                store = KeyValueStore(Path(folder), sync=False)  # recovery must not raise
+                store.close()
+                # Every acknowledged write is there, in order, and nothing was invented. The
+                # write after them may be there too: it can reach the log before its "ok".
+                allowed = [replay(announced[:acked]), replay(announced[:acked + 1])]
+                self.assertIn(store.data, allowed)
 
 
 if __name__ == "__main__":

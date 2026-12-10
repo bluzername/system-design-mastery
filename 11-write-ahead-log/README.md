@@ -36,6 +36,17 @@ All in [write_ahead_log.py](write_ahead_log.py):
 - [`set`](write_ahead_log.py#L137-L140): log, *then* apply. The comment explains why the other order loses acknowledged writes.
 - [`checkpoint`](write_ahead_log.py#L147-L163): writes the snapshot to a temporary file, fsyncs it, and swaps it in with `os.replace`, which is atomic. Then it fsyncs the *directory* ([`fsync_directory`](write_ahead_log.py#L36-L45)) before emptying the log: the rename must be on disk first, or a power cut could keep the empty log and lose the new snapshot. A crash between the swap and emptying the log leaves a new snapshot plus the old log. Replaying `set`/`delete` twice gives the same result, so that window is harmless. A test proves it.
 
+### Crashing it for real
+
+The demo simulates crashes. [`RealCrashTest`](test_write_ahead_log.py#L209-L245) does the real thing: it starts a separate writer process and kills it (`SIGKILL` on Linux and macOS, `TerminateProcess` on Windows) wherever it happens to be, 12 times. The writer announces each write before making it and prints `ok` after the store returns, so after each kill the test knows exactly which writes were acknowledged. Recovery must hold those writes, in order, and nothing else. One more write is allowed: it can reach the log just before its `ok` is printed.
+
+What it proves, and what it can't:
+
+- **It catches the classic bug.** Remove `flush()` from `append` and almost every kill loses acknowledged writes: they were still sitting in Python's buffer when the process died.
+- **A kill can't test `fsync`.** When a process dies, the operating system still holds every byte it was handed and writes it out later. Only losing power loses those bytes, so the writer skips `fsync` to run faster. Testing power loss takes a filesystem that can throw away unsynced writes on demand, which is beyond the standard library.
+- **Kills almost never leave a torn record,** because each append is a single `write` call. Torn records come from power loss, which is why the other tests damage bytes by hand.
+- **Random kills rarely hit a narrow window,** like the moment between swapping in a new snapshot and emptying the log. So [a separate test](test_write_ahead_log.py#L143-L153) crashes exactly there, every time.
+
 ## Run it
 
 ```bash
