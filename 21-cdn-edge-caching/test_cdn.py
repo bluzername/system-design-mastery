@@ -58,6 +58,12 @@ class CacheKeyTest(unittest.TestCase):
         self.assertNotEqual(normalized_key("https://shop.example/a"),
                             normalized_key("https://shop.example:8443/a"))
 
+    def test_ipv6_hosts_keep_their_brackets(self) -> None:
+        # [::1]:8080 is host ::1 on port 8080; [::1:8080] is a different host on port 80.
+        self.assertNotEqual(normalized_key("http://[::1]:8080/p"),
+                            normalized_key("http://[::1:8080]/p"))
+        self.assertEqual(normalized_key("http://[::1]:80/p"), normalized_key("http://[::1]/p"))
+
 
 class EdgeTest(unittest.TestCase):
     def test_first_request_misses_then_hits_while_fresh(self) -> None:

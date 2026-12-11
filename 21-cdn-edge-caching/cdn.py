@@ -47,6 +47,8 @@ def normalized_key(url: str) -> str:
     parts = urlsplit(url)
     scheme = parts.scheme.lower()
     host = (parts.hostname or "").lower()
+    if ":" in host:  # IPv6: keep the brackets, or [::1]:8080 and [::1:8080] (two servers)
+        host = f"[{host}]"  # would both become ::1:8080 and share one key
     netloc = host if parts.port in (None, DEFAULT_PORTS.get(scheme)) else f"{host}:{parts.port}"
     # Sort by name only. sorted() is stable, so a repeated parameter keeps its values in the
     # order sent: ?sort=price&sort=date may be a different page from ?sort=date&sort=price.
