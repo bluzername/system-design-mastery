@@ -28,12 +28,12 @@ Nothing here is re-implemented. Each part is imported, unchanged, from the chapt
 
 ## The code
 
-All in [url_service.py](url_service.py), 137 lines:
+All in [url_service.py](url_service.py), 163 lines:
 
 - [Lines 28 to 34](url_service.py#L28-L34) put the four chapter folders on the import path and import them. If one chapter fixes a bug, this design gets the fix too.
 - [`CacheCluster`](url_service.py#L45-L82): one LRU cache per server, and a `routing` setting (`"ring"` or `"modulo"`) so the demo can compare the two routers on identical traffic.
-- [`_admit`](url_service.py#L102-L110): the rate limit check, which runs before any other work, so a refused request costs a dictionary lookup and never a database read.
-- [`redirect`](url_service.py#L121-L134): rate limit, then the code's cache server, then the database only on a miss. An unknown code is never cached, so every guess at one costs a database read. That's the reason the rate limiter matters.
+- [`_admit`](url_service.py#L111-L125): the rate limit check, which runs before any other work, so a refused request costs a dictionary lookup and never a database read. Every 1,000 requests, [`_forget_idle_clients`](url_service.py#L127-L136) drops the buckets of clients idle long enough to have refilled completely, so a scraper rotating through addresses can't grow the limiter's memory forever.
+- [`redirect`](url_service.py#L147-L160): rate limit, then the code's cache server, then the database only on a miss. An unknown code is never cached, so every guess at one costs a database read. That's the reason the rate limiter matters.
 
 ## Run it
 
@@ -123,7 +123,6 @@ Each of these is a good interview follow-up, and most have a chapter:
 
 - **A database bigger than one machine.** Split the codes across shards with [chapter 12](../../12-database-sharding/). Codes are random, so hash sharding spreads writes evenly.
 - **A rate limiter shared by many app servers.** Here each client's bucket lives in one process. With many app servers, the buckets must live in a shared store, or each server allows the full limit. Chapter 01's interview questions cover this.
-- **Bucket memory for clients that never come back.** A client's bucket is dropped once it has been idle for `burst / rate` seconds, since by then it's already back to a full bucket, identical to a brand-new one. Without this, a scraper rotating through IPs would make the rate limiter itself use unbounded memory. The sweep runs every 1,000 requests, so it costs a dictionary scan, not a check per request.
 - **Caching unknown codes.** Storing "not found" for a short time (**negative caching**) would stop repeated guesses at the same code from reaching the database. It doesn't help against random guesses, which are almost never repeated, so the rate limiter is still needed.
 - **A viral link.** One very hot link can overload its single cache server. See [chapter 20](../../20-caching-strategies/) for stampedes and [chapter 21](../../21-cdn-edge-caching/) for serving popular responses from caches close to users.
 - **301 or 302 redirects, analytics, custom aliases and expiry.** These are product decisions, covered in the [mock interview](../../interviews/02-url-shortener.md).

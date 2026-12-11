@@ -99,7 +99,8 @@ class RateLimitTest(unittest.TestCase):
         cluster = CacheCluster(["cache-0"], 100, "ring")
         service = URLService(cluster, RandomCodes(7, random.Random(1)), burst=3,
                              rate_per_second=1.0, clock=clock, sweep_every=1)
-        service.redirect("alice", "nope")  # creates alice's bucket, raises KeyError (404)
+        with self.assertRaises(KeyError):  # an unknown code is a 404, but alice is counted
+            service.redirect("alice", "nope")
         self.assertEqual(service.tracked_clients, 1)
         clock.now += 3.0  # alice's bucket is now fully refilled: safe to forget
         with self.assertRaises(KeyError):
@@ -132,6 +133,21 @@ class RateLimitTest(unittest.TestCase):
             service.shorten("alice", "https://example.com/c")
             with self.assertRaises(RateLimited):
                 service.shorten("alice", "https://example.com/c")
+
+
+    def test_a_client_back_before_a_full_refill_is_still_limited(self) -> None:
+        # The other side of the boundary: a bucket that is not yet full must NOT be swept,
+        # or the client would get a fresh burst early and the limiter would let too much in.
+        service, clock = make_service(burst=3, rate=1.0)
+        service._sweep_every = 1
+        for _ in range(3):
+            service.shorten("alice", "https://example.com/a")  # alice's burst of 3 used up
+        clock.now += 1.5  # half of burst / rate = 3 s: 1.5 tokens back, not 3
+        service.shorten("bob", "https://example.com/b")  # sweeps, but must keep alice
+        self.assertEqual(service.tracked_clients, 2)
+        service.shorten("alice", "https://example.com/c")  # her 1 whole token
+        with self.assertRaises(RateLimited):
+            service.shorten("alice", "https://example.com/c")
 
 
 class CacheClusterTest(unittest.TestCase):
